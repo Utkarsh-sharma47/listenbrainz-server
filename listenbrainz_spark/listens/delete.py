@@ -1,6 +1,8 @@
 import os
 import uuid
 
+from pyspark.sql import functions
+
 from listenbrainz_spark import config, hdfs_connection
 from listenbrainz_spark.hdfs.utils import move
 from listenbrainz_spark.listens.cache import unpersist_deleted_df
@@ -66,7 +68,9 @@ def import_deleted_listens(location):
 
 def import_deleted_user_listen_history(location):
     query = """SELECT id, user_id, max_created FROM deleted_user_listen_history"""
-    new_deleted_history_df = load_from_db(config.LISTENS_JDBC_URI, config.LISTENS_USER, config.LISTENS_PASSWORD, query)
+    new_deleted_history_df = load_from_db(config.LISTENS_JDBC_URI, config.LISTENS_USER, config.LISTENS_PASSWORD, query) \
+        .groupBy("user_id") \
+        .agg(functions.max("max_created").alias("max_created"))
     query = """\
         WITH intermediate AS (
             SELECT user_id, max_created FROM {new_table}
