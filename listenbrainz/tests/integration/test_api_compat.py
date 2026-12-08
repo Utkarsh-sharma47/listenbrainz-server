@@ -222,6 +222,55 @@ class APICompatTestCase(ListenAPIIntegrationTestCase):
         self.assertEqual(response['lfm']['@status'], 'failed')
         self.assertEqual(response['lfm']['error']['@code'], '4')
 
+    def test_get_session_info(self):
+        token = Token.generate(self.db_conn, self.lfm_user.api_key)
+        token.approve(self.db_conn, self.lfm_user.name)
+        session = Session.create(self.db_conn, token)
+
+        data = {
+            'method': 'auth.getSessionInfo',
+            'api_key': self.lfm_user.api_key,
+            'sk': session.sid,
+            'username': self.lfm_user.name,
+        }
+        r = self.client.post(self.custom_url_for('api_compat.api_methods'), data=data)
+        self.assert200(r)
+
+        response = xmltodict.parse(r.data)
+        self.assertEqual(response['lfm']['@status'], 'ok')
+        self.assertEqual(response['lfm']['application']['session']['name'], self.lfm_user.name)
+
+    def test_get_session_info_missing_session_key(self):
+        data = {
+            'method': 'auth.getSessionInfo',
+            'api_key': self.lfm_user.api_key,
+            'username': self.lfm_user.name,
+        }
+        r = self.client.post(self.custom_url_for('api_compat.api_methods'), data=data)
+        self.assert200(r)
+
+        response = xmltodict.parse(r.data)
+        self.assertEqual(response['lfm']['@status'], 'failed')
+        self.assertEqual(response['lfm']['error']['@code'], '6')
+
+    def test_get_session_info_unknown_user(self):
+        token = Token.generate(self.db_conn, self.lfm_user.api_key)
+        token.approve(self.db_conn, self.lfm_user.name)
+        session = Session.create(self.db_conn, token)
+
+        data = {
+            'method': 'auth.getSessionInfo',
+            'api_key': self.lfm_user.api_key,
+            'sk': session.sid,
+            'username': 'nonexistent_user',
+        }
+        r = self.client.post(self.custom_url_for('api_compat.api_methods'), data=data)
+        self.assert200(r)
+
+        response = xmltodict.parse(r.data)
+        self.assertEqual(response['lfm']['@status'], 'failed')
+        self.assertEqual(response['lfm']['error']['@code'], '9')
+
     def test_user_getinfo_no_listenstore(self):
         """If this listenstore is unavailable, performing a query that gets user information
            (touches the listenstore for user count) should return an error message in the
