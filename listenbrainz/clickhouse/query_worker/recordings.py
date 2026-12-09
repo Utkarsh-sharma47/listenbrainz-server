@@ -8,20 +8,13 @@ from more_itertools import chunked
 from listenbrainz.clickhouse.query_worker.listens.aggregate_tables import DAILY_RECORDING_COUNTS
 from listenbrainz.clickhouse.query_worker.metadata_tables import RECORDING_ARTIST_CACHE, RELEASE_METADATA_CACHE
 from listenbrainz.clickhouse.query_worker.listens.aggregates import temporary_table
-from listenbrainz.clickhouse.query_worker.top_entities import refresh_top_entities
-
-
-def _metadata_cache(client, table):
-    if client.command(f"EXISTS TABLE {table.name}"):
-        definition = f"CLONE AS {table.name} ENGINE = MergeTree ORDER BY {table.order_by}"
-    else:
-        definition = f"({table.columns}) ENGINE = Memory"
-    return temporary_table(client, f"stats_{table.name}", definition)
+from listenbrainz.clickhouse.query_worker.top_entities import metadata_cache_snapshot, refresh_top_entities
 
 
 @contextmanager
 def _recording_metadata(client):
-    with _metadata_cache(client, RECORDING_ARTIST_CACHE), _metadata_cache(client, RELEASE_METADATA_CACHE):
+    with metadata_cache_snapshot(client, RECORDING_ARTIST_CACHE), \
+            metadata_cache_snapshot(client, RELEASE_METADATA_CACHE):
         yield
 
 

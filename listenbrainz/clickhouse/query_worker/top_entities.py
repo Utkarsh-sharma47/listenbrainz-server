@@ -7,6 +7,7 @@ from operator import itemgetter
 from more_itertools import chunked
 
 from data.stats_range import dates_for_stats_range
+from listenbrainz.clickhouse.query_worker.listens.aggregates import temporary_table
 from listenbrainz.clickhouse.query_worker.stats import StatsRange, refresh_stats
 
 
@@ -33,6 +34,15 @@ def refresh_top_entities(stat, stats_ranges, counts, metadata, rows, incremental
         return plan
 
     yield from refresh_stats(stat, stats_ranges, counts, prepare_ranges, incremental, metadata=metadata)
+
+
+def metadata_cache_snapshot(client, table):
+    """Copy a metadata cache for one refresh, or use an empty table if the cache is missing."""
+    if client.command(f"EXISTS TABLE {table.name}"):
+        definition = f"CLONE AS {table.name} ENGINE = MergeTree ORDER BY {table.order_by}"
+    else:
+        definition = f"({table.columns}) ENGINE = Memory"
+    return temporary_table(client, f"stats_{table.name}", definition)
 
 
 def ranked_entities(client, counts, users, start, end, entity_id, fields, tie_breakers):
