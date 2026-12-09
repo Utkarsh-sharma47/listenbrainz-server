@@ -64,6 +64,14 @@ def artists(stats_ranges, incremental):
                                incremental=incremental)
 
 
+@cli.command(name="releases")
+@stats_options
+def releases(stats_ranges, incremental):
+    """Compute per-user top releases and store the results in CouchDB."""
+    send_request_to_clickhouse("clickhouse.releases", stats_ranges=stats_ranges or ALLOWED_STATISTICS_RANGE,
+                               incremental=incremental)
+
+
 @cli.command(name="release_groups")
 @stats_options
 def release_groups(stats_ranges, incremental):

@@ -391,6 +391,7 @@ class StatsAPITestCase(IntegrationTestCase):
         self.enterContext(patch.dict(self.app.config, PREFER_CLICKHOUSE_STATS=True))
         rows = {
             "artists": {"artist_name": "Unmapped", "artist_mbid": None, "listen_count": 5},
+            "releases": self.user_release_payload[0]["data"][0] | {"listen_count": 5},
             "release_groups": self.user_release_group_payload[0]["data"][0] | {"listen_count": 5},
             "recordings": self.recording_payload[0]["data"][0] | {"listen_count": 5},
         }

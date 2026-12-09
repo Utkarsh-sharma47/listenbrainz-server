@@ -7,11 +7,13 @@ from listenbrainz.clickhouse.query_worker.listens import handlers
 from listenbrainz.clickhouse.query_worker.metadata_cache import update_metadata_cache
 from listenbrainz.clickhouse.query_worker.recordings import recordings
 from listenbrainz.clickhouse.query_worker.release_groups import release_groups
+from listenbrainz.clickhouse.query_worker.releases import releases
 
 functions = {
     'clickhouse.listening_activity': listening_activity,
     'clickhouse.artists': artists,
     'clickhouse.recordings': recordings,
+    'clickhouse.releases': releases,
     'clickhouse.release_groups': release_groups,
     'clickhouse.daily_activity': daily_activity,
     'clickhouse.schema.init': handlers.init_schema,
